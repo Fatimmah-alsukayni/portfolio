@@ -28,6 +28,7 @@
     chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
     rocket: '<path d="M12 15l-3-3c1.5-4.5 4.5-8 10-9-1 5.5-4.5 8.5-9 10z"/><path d="M9 12l-4 1-2 3 4 1M12 15l-1 4 3 2 1-4"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    medal: '<circle cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="2.5"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>',
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'
   };
   var svg = function (k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[k] + "</svg>"; };
@@ -44,19 +45,22 @@
     var s = name.replace(/�|[‎‏⁦-⁩]/g, "").replace(/\.(pdf|pptx|jpe?g|png|heic|mp4|mov)$/i, "").trim();
     return /[ء-ي]/.test(s) ? s : "";
   };
+  // f.i = ملف في Drive، f.src = ملف داخل الموقع (مجلد files) ومعه f.poster لصورة الفيديو
   var figure = function (f, extra, width) {
-    var k = kind(f.t), cap = caption(f.n), label = cap || (k === "video" ? "مقطع مرئي" : k === "doc" ? "ملف" : "صورة");
+    var k = kind(f.t), cap = caption(f.n || ""), label = cap || (k === "video" ? "مقطع مرئي" : k === "doc" ? "ملف" : "صورة");
     var badge = k === "video" ? "▶ فيديو" : /pdf/.test(f.t) ? "PDF" : /presentation/.test(f.t) ? "عرض تقديمي" : "";
-    return '<figure class="' + (k === "doc" ? "doc " : "") + (extra || "") + '"><button type="button" data-id="' + f.i + '" data-kind="' + k + '" aria-label="' + esc(label) + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + thumb(f.i, width || 500) + '" alt="' + esc(label) + '">' +
+    var data = f.src ? 'data-src="' + f.src + '"' : 'data-id="' + f.i + '"', img = f.src ? (f.poster || f.src) : thumb(f.i, width || 500);
+    return '<figure class="' + (k === "doc" ? "doc " : "") + (extra || "") + '"><button type="button" ' + data + ' data-kind="' + k + '" aria-label="' + esc(label) + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + img + '" alt="' + esc(label) + '">' +
       (badge ? '<span class="badge">' + badge + "</span>" : "") + "</button>" + (cap ? "<figcaption>" + esc(cap) + "</figcaption>" : "") + "</figure>";
   };
 
   var countFiles = function (list) { return list.reduce(function (n, f) { return n + (f.c ? countFiles(f.c) : 1); }, 0); };
-  function folderView(key) {
+  function folderView(key, more) {
     var list = DR[key] || [];
     var files = list.filter(function (f) { return !f.c; }), subs = list.filter(function (f) { return f.c; });
     var gal = function (a) { return '<div class="gallery">' + a.map(function (f) { return figure(f); }).join("") + "</div>"; };
-    var html = '<div class="count">عدد الشواهد: ' + ar(countFiles(list)) + "</div>";
+    var extra = (more || []).reduce(function (n, b) { return n + b.files.length; }, 0);
+    var html = '<div class="count">عدد الشواهد: ' + ar(countFiles(list) + extra) + "</div>" + extras(more);
     html += subs.map(function (s) {
       var body = s.c.length ? gal(s.c) : '<p>تعذّر عرض محتوى هذا المجلد.</p><div class="links"><a class="btn" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/' + s.i + '">فتحه في Drive ←</a></div>';
       return win(s.n.trim(), body);
@@ -66,11 +70,15 @@
   }
   function cardsView(it) {
     return '<div class="count">' + it.countLabel + ": " + ar(it.cards.length) + "</div>" + it.cards.map(function (c, k) {
-      var f = DR[it.folder].filter(function (x) { return x.i === c.file; })[0];
+      var f = c.src ? { src: c.src, t: "image/jpeg" } : (DR[it.folder] || []).filter(function (x) { return x.i === c.file; })[0];
       return win("الشاهد " + ar(k + 1), '<div class="rep"><span class="rep-n">' + ar(k + 1) + "</span><h2>" + esc(c.name) + "</h2></div>" + facts(c.facts) +
-        (f ? '<div class="gallery single cert">' + figure({ i: f.i, t: f.t, n: "" }, "", 1000) + "</div>" : ""));
-    }).join("") + folderBtn(it.folder);
+        (f ? '<div class="gallery single cert">' + figure({ i: f.i, src: f.src, t: f.t, n: "" }, "", 1000) + "</div>" : ""));
+    }).join("") + (it.folder ? folderBtn(it.folder) : "");
   }
+  // شواهد مضافة من خارج مجلدات Drive (ملفات داخل الموقع أو روابط من الباركود)
+  var extras = function (a) {
+    return (a || []).map(function (b) { return win(b.h, (b.text ? paras(b.text) : "") + '<div class="gallery">' + b.files.map(function (f) { return figure(f); }).join("") + "</div>"); }).join("");
+  };
 
   var top = function (it) {
     return '<div class="top"><a href="#"><img class="logo" src="logo.png" alt="علماء الغد"></a><span class="crumb">' +
@@ -94,7 +102,7 @@
     if (it.facts) body += win(it.title, facts(it.facts));
     if (it.image) body += win("اللوحة", '<div class="gallery single"><figure><button type="button" data-src="' + it.image.src + '" data-kind="image"><img src="' + it.image.src + '" alt="' + esc(it.image.alt) + '"></button></figure></div>');
     if (it.cards) body += cardsView(it);
-    if (it.drive) body += folderView(it.drive);
+    if (it.drive) body += folderView(it.drive, it.extra);
     var pages = D.items.filter(function (x) { return !x.external; }), n = pages.indexOf(it), prev = pages[n - 1], next = pages[n + 1];
     var pager = '<nav class="pager">' + (prev ? '<a href="#' + prev.id + '"><small>→ السابق</small>' + esc(prev.title) + "</a>" : '<a href="#"><small>→ العودة</small>الفهرس</a>') +
       (next ? '<a href="#' + next.id + '"><small>التالي ←</small>' + esc(next.title) + "</a>" : '<a href="#"><small>العودة ←</small>الفهرس</a>') + "</nav>";
@@ -105,10 +113,11 @@
   var lb = document.getElementById("lb"), lbBody = document.getElementById("lb-body"), lbOpen = document.getElementById("lb-open"), shots = [], at = 0, opener = null;
   function show(i) {
     at = (i + shots.length) % shots.length;
-    var b = shots[at], id = b.getAttribute("data-id"), k = b.getAttribute("data-kind");
-    lbOpen.hidden = !id;
-    if (id) lbOpen.href = "https://drive.google.com/file/d/" + id + "/view";
-    lbBody.innerHTML = k === "image" ? '<img referrerpolicy="no-referrer" alt="" src="' + (id ? thumb(id, 1600) : b.getAttribute("data-src")) + '">'
+    var b = shots[at], id = b.getAttribute("data-id"), src = b.getAttribute("data-src"), k = b.getAttribute("data-kind");
+    lbOpen.href = id ? "https://drive.google.com/file/d/" + id + "/view" : src;
+    lbOpen.textContent = id ? "فتح في Drive" : "فتح الملف";
+    lbBody.innerHTML = k === "image" ? '<img referrerpolicy="no-referrer" alt="" src="' + (id ? thumb(id, 1600) : src) + '">'
+      : !id ? '<video controls autoplay playsinline src="' + src + '"></video>'
       : '<iframe allow="autoplay; fullscreen" allowfullscreen title="عرض الملف" src="https://drive.google.com/file/d/' + id + '/preview"></iframe>';
     document.getElementById("lb-prev").hidden = document.getElementById("lb-next").hidden = shots.length < 2;
   }
