@@ -141,7 +141,10 @@ window.PORTFOLIO = {
         { h: "مبادرة «بسنتك نرتقي» – قسم الدراسات الإسلامية", files: [{ src: "files/video-6.mp4", poster: "files/video-6.jpg", t: "video/mp4" }] }
       ] },
     { id: "curriculum", icon: "cal", title: "توزيع المنهج", drive: "p13-a" },
-    { id: "quizzes", icon: "check", title: "خطة الاختبارات القصيرة", drive: "p13-b" },
+    { id: "quizzes", icon: "check", title: "خطة الاختبارات القصيرة", drive: "p13-b",
+      extra: [
+        { h: "جدول الاختبارات القصيرة لمادة التفكير الناقد – الصف الأول الثانوي (٤)", files: [{ src: "files/quiz-critical.jpg", t: "image/jpeg" }] }
+      ] },
     { id: "timetable", icon: "grid", title: "جدول الحصص", drive: "p13-c" },
     { id: "class-activities", icon: "users", title: "الأنشطة الصفية", drive: "class-activities",
       extra: [
