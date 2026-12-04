@@ -103,6 +103,7 @@
     if (it.image) body += win("اللوحة", '<div class="gallery single"><figure><button type="button" data-src="' + it.image.src + '" data-kind="image"><img src="' + it.image.src + '" alt="' + esc(it.image.alt) + '"></button></figure></div>');
     if (it.cards) body += cardsView(it);
     if (it.drive) body += folderView(it.drive, it.extra);
+    else if (it.extra) body += extras(it.extra);
     var pages = D.items.filter(function (x) { return !x.external; }), n = pages.indexOf(it), prev = pages[n - 1], next = pages[n + 1];
     var pager = '<nav class="pager">' + (prev ? '<a href="#' + prev.id + '"><small>→ السابق</small>' + esc(prev.title) + "</a>" : '<a href="#"><small>→ العودة</small>الفهرس</a>') +
       (next ? '<a href="#' + next.id + '"><small>التالي ←</small>' + esc(next.title) + "</a>" : '<a href="#"><small>العودة ←</small>الفهرس</a>') + "</nav>";
