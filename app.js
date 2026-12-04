@@ -135,6 +135,16 @@
     document.title = (it ? it.title : "ملف الإنجاز") + " | " + D.teacher;
     window.scrollTo(0, 0);
   }
+  /* إعادة تحميل الصور اللي يرفضها Drive مؤقتًا بسبب كثرة الطلبات */
+  document.addEventListener("error", function (e) {
+    var img = e.target;
+    if (img.tagName !== "IMG" || img.src.indexOf("drive.google.com/thumbnail") < 0) return;
+    var n = +(img.getAttribute("data-retry") || 0);
+    if (n >= 5) return;
+    img.setAttribute("data-retry", n + 1);
+    setTimeout(function () { img.src = img.src.replace(/&r=\d+$/, "") + "&r=" + (n + 1); }, 1500 * (n + 1) + Math.random() * 2000);
+  }, true);
+
   window.addEventListener("hashchange", route);
   route();
 })();
